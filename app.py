@@ -25,13 +25,16 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-AMBER = "#FFB627"        # primary — solar
-EMBER = "#E85D04"        # secondary — accent / CTA
-FLARE = "#FF7A00"        # gradient midpoint
-CHARCOAL = "#1C1B1F"     # dark text / dark panels
-WARM_WHITE = "#FFF4E0"   # page base
-SIGNAL_BLUE = "#0F6E8C"  # cool counterpoint for cash-flow line (pre-payback)
-SIGNAL_GREEN = "#2D6A4F" # positive / post-payback
+AMBER = "#FFC24B"         # primary — solar accent, brightened for dark bg
+EMBER = "#FF7A29"         # secondary — accent / CTA
+FLARE = "#FF9A3C"         # gradient midpoint (used sparingly now, not as a bg wash)
+INK = "#0B0C0F"           # page base — near-black
+PANEL = "#17181D"         # card / panel background
+PANEL_BORDER = "#2A2C33"  # subtle panel border
+TEXT_PRIMARY = "#F5F6F8"  # high-contrast body/label text
+TEXT_MUTED = "#B7BAC3"    # secondary text, still readable on dark
+SIGNAL_BLUE = "#4FB6E0"   # cool counterpoint for cash-flow line (pre-payback)
+SIGNAL_GREEN = "#4ADE80"  # positive / post-payback
 
 CUSTOM_CSS = f"""
 <style>
@@ -39,59 +42,94 @@ CUSTOM_CSS = f"""
 
 html, body, [class*="css"] {{
     font-family: 'Inter', sans-serif;
+    color: {TEXT_PRIMARY};
 }}
 h1, h2, h3, .hero-title {{
     font-family: 'Sora', sans-serif;
 }}
 
 .stApp {{
-    background: {WARM_WHITE};
+    background: {INK};
+}}
+
+/* Force Streamlit's own widget labels, captions and body text to stay
+   high-contrast on the dark background — these are the labels that were
+   unreadable in the light theme. */
+[data-testid="stWidgetLabel"] p,
+[data-testid="stMarkdownContainer"] p,
+[data-testid="stMarkdownContainer"] li,
+[data-testid="stCaptionContainer"],
+label, .stMarkdown, .stCaption, .stSelectbox label, .stSlider label {{
+    color: {TEXT_PRIMARY} !important;
+}}
+[data-testid="stSliderTickBarMin"], [data-testid="stSliderTickBarMax"],
+[data-testid="stTickBarMin"], [data-testid="stTickBarMax"] {{
+    color: {TEXT_MUTED} !important;
+}}
+[data-testid="stExpander"] summary p {{
+    color: {TEXT_PRIMARY} !important;
+    font-weight: 600;
+}}
+[data-testid="stExpander"] {{
+    background: {PANEL};
+    border: 1px solid {PANEL_BORDER};
+    border-radius: 12px;
+}}
+[data-baseweb="select"] > div {{
+    background: {PANEL};
+    border-color: {PANEL_BORDER};
+    color: {TEXT_PRIMARY};
+}}
+[data-testid="stDataFrame"] {{
+    border: 1px solid {PANEL_BORDER};
+    border-radius: 10px;
 }}
 
 .hero-banner {{
-    background: linear-gradient(120deg, {AMBER} 0%, {FLARE} 55%, {EMBER} 100%);
+    background: {PANEL};
+    border: 1px solid {PANEL_BORDER};
+    border-left: 5px solid {AMBER};
     border-radius: 18px;
     padding: 2.2rem 2.4rem;
     margin-bottom: 1.6rem;
-    box-shadow: 0 8px 24px rgba(232, 93, 4, 0.18);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }}
 .hero-title {{
-    color: {CHARCOAL};
+    color: {TEXT_PRIMARY};
     font-size: 2.1rem;
     font-weight: 800;
     margin: 0 0 0.3rem 0;
 }}
 .hero-subtitle {{
-    color: {CHARCOAL};
-    opacity: 0.85;
+    color: {TEXT_MUTED};
     font-size: 1.02rem;
     margin: 0;
 }}
 
 .metric-card {{
-    background: white;
+    background: {PANEL};
     border-radius: 14px;
     padding: 1.1rem 1.3rem;
-    border: 1px solid rgba(28,27,31,0.06);
-    box-shadow: 0 2px 10px rgba(28,27,31,0.05);
+    border: 1px solid {PANEL_BORDER};
+    box-shadow: 0 2px 10px rgba(0,0,0,0.25);
 }}
 .metric-label {{
     font-size: 0.78rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: {CHARCOAL};
-    opacity: 0.6;
+    color: {TEXT_MUTED};
     font-weight: 600;
 }}
 .metric-value {{
     font-family: 'Sora', sans-serif;
     font-size: 1.7rem;
     font-weight: 700;
-    color: {CHARCOAL};
+    color: {AMBER};
 }}
 .section-label {{
     display: inline-block;
-    background: {CHARCOAL};
+    background: {PANEL};
+    border: 1px solid {PANEL_BORDER};
     color: {AMBER};
     font-family: 'Sora', sans-serif;
     font-weight: 600;
@@ -348,17 +386,22 @@ fig.add_trace(go.Scatter(
     x=yearly_df["Year"], y=yearly_df["Cumulative savings (₱)"],
     mode="lines+markers", line=dict(color=EMBER, width=3),
     marker=dict(size=8, color=colors), fill="tozeroy",
-    fillcolor="rgba(255,182,39,0.18)", name="Cumulative savings",
+    fillcolor="rgba(255,194,75,0.14)", name="Cumulative savings",
 ))
-fig.add_hline(y=0, line_dash="dash", line_color=CHARCOAL, opacity=0.4)
+fig.add_hline(y=0, line_dash="dash", line_color=TEXT_MUTED, opacity=0.6)
 if summary["payback_year"]:
     fig.add_vline(x=summary["payback_year"], line_dash="dot", line_color=SIGNAL_GREEN,
-                  annotation_text="Payback", annotation_position="top")
+                  annotation_text="Payback", annotation_font_color=SIGNAL_GREEN,
+                  annotation_position="top")
 fig.update_layout(
-    title=f"Cumulative savings vs. CapEx over {n_years} years",
-    xaxis_title="Year", yaxis_title="Cumulative savings (₱)",
-    plot_bgcolor="white", paper_bgcolor="rgba(0,0,0,0)",
-    font=dict(family="Inter, sans-serif", color=CHARCOAL),
+    title=dict(text=f"Cumulative savings vs. CapEx over {n_years} years",
+               font=dict(color=TEXT_PRIMARY, size=16)),
+    xaxis=dict(title="Year", color=TEXT_PRIMARY, gridcolor=PANEL_BORDER,
+               tickfont=dict(color=TEXT_MUTED)),
+    yaxis=dict(title="Cumulative savings (₱)", color=TEXT_PRIMARY, gridcolor=PANEL_BORDER,
+               tickfont=dict(color=TEXT_MUTED)),
+    plot_bgcolor=PANEL, paper_bgcolor=PANEL,
+    font=dict(family="Inter, sans-serif", color=TEXT_PRIMARY),
     margin=dict(t=60, b=40, l=10, r=10), height=420,
 )
 st.plotly_chart(fig, use_container_width=True)
@@ -455,7 +498,7 @@ with d2:
     )
 
 st.markdown(
-    f"<p style='opacity:0.55; font-size:0.82rem; margin-top:1.2rem;'>"
+    f"<p style='color:{TEXT_MUTED}; font-size:0.82rem; margin-top:1.2rem;'>"
     f"Siklab Solar ROI Explorer · educational tool built on synthetic data · "
     f"not a formal quotation.</p>",
     unsafe_allow_html=True,
